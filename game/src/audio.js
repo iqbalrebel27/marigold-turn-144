@@ -1,4 +1,4 @@
-// MARIGOLD MARKET — tiny WebAudio bleeps, off until the player opts in.
+// MARIGOLD TURN — tiny WebAudio bleeps, off until the player opts in.
 let ctx = null, enabled = false;
 export function soundOn() { return enabled; }
 export function toggleSound() {

@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Ccircle cx='30' cy='30' r='16' fill='%23e8870c'/%3E%3Ccircle cx='30' cy='30' r='7' fill='%23ffd75e'/%3E%3C/svg%3E">
-<title>MARIGOLD MARKET — 288 cards · 16 patrons · 48 charms · 16 days</title>
+<title>MARIGOLD TURN — the market stall that spins · 144 cards · 12 patrons · 24 charms · 12 days</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#f7ead2;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:#3a2410;overflow:hidden}
@@ -17,23 +17,36 @@ button{font:inherit;font-weight:800;border:3px solid #8a5a10;border-radius:12px;
  color:#5a3a00;padding:7px 16px;cursor:pointer;box-shadow:0 3px 0 #8a5a10}
 button:hover{transform:translateY(-1px)} button:active{transform:translateY(2px);box-shadow:none}
 /* ---- duel layout: table left, giant patron right ---- */
-#duel{display:flex;height:100%;padding:32px 12px 6px;gap:10px}
+#duel{display:flex;height:100%;padding:30px 12px 4px;gap:10px;position:relative}
+#backdrop{position:absolute;left:0;top:0;z-index:0;opacity:.55;pointer-events:none}
+#wheel{position:absolute;left:238px;top:52px;z-index:0;opacity:1;pointer-events:none;
+ transition:transform .7s cubic-bezier(.2,1.3,.35,1)}
+#table{position:relative;z-index:1}
+.anno{background:#3a2410;color:#ffd75e;font-weight:900;font-size:12.5px;border-radius:9px;padding:3px 10px;white-space:nowrap}
+.speech{background:#fff;border:2.5px solid #b8860b;border-radius:13px;padding:3px 9px;
+ font-size:13.5px;font-weight:800;font-style:italic;text-align:center;line-height:1.2}
+.charm-chips{font-size:12.5px;font-weight:900;color:#07545c;text-align:center;line-height:1.25}
+#patron{position:relative;z-index:1}
+.spin-arrow{position:absolute;z-index:2;font-size:64px;font-weight:900;color:#0e7c86;
+ text-shadow:2px 2px 0 #fff;pointer-events:none}
+#sound-btn{white-space:nowrap}
 #table{flex:1;display:flex;flex-direction:column;gap:5px;min-width:0}
 #hud{display:flex;gap:8px;align-items:stretch}
-.hud-box{background:#fffdf4;border:3px solid #d9b96a;border-radius:12px;padding:3px 12px;
- font-size:17px;font-weight:900;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.hud-box{background:#fffdf4;border:3px solid #d9b96a;border-radius:12px;padding:2px 8px;
+ font-size:16px;font-weight:900;display:flex;align-items:center;gap:6px;white-space:nowrap}
 .hud-box small{font-size:11px;letter-spacing:1px;color:#8a6a30}
 #hud .grow{flex:1;justify-content:center;background:#0e7c86;color:#fff;border-color:#07545c}
-#opp-row{display:flex;align-items:center;gap:8px;height:66px}
+#opp-row{display:flex;align-items:center;gap:8px;height:62px}
 #opp-row .who{font-size:15px;font-weight:900;color:#07545c;width:118px;line-height:1.15}
 .mini{width:50px;height:66px;flex:none}
 .card.mini{width:50px;height:66px;border-radius:7px;padding:2px}
 .mini .card{width:50px;height:66px;border-radius:7px}
 .mini .back-flower svg{width:30px;height:30px}.mini .back-label{font-size:6px}
 #lanes{display:flex;gap:12px;flex:1}
-.lane{flex:1;background:#fff8e6cc;border:3px dashed #c9a24d;border-radius:16px;position:relative;
+.lane{flex:1;background:#fff8e68c;border:3px dashed #c9a24d;border-radius:16px;position:relative;
  display:flex;align-items:center;justify-content:center;gap:10px;padding:6px}
 .lane.open{border-color:#e8870c;background:#fff2cf}
+.lane:nth-child(1){transform:rotate(-1.2deg)}.lane:nth-child(2){transform:rotate(.8deg)}.lane:nth-child(3){transform:rotate(-.6deg)}
 .lane .lane-tag{position:absolute;top:-11px;left:12px;background:#e8870c;color:#fff;font-weight:900;
  font-size:13px;padding:1px 10px;border-radius:9px;letter-spacing:1px;z-index:3}
 .vs{font-size:24px;font-weight:900;color:#b8860b}
@@ -42,14 +55,14 @@ button:hover{transform:translateY(-1px)} button:active{transform:translateY(2px)
  font-weight:900;font-size:15px;padding:6px}
 .bid-wrap{text-align:center}
 .bid-label{font-size:14px;font-weight:900;color:#8f1f16;margin-top:2px}
-#hand-row{display:flex;align-items:flex-end;gap:9px;height:140px}
+#hand-row{display:flex;align-items:flex-end;gap:9px;height:136px}
 #hand{display:flex;gap:9px;flex:1;justify-content:center}
 #actions{display:flex;flex-direction:column;gap:6px;width:158px}
-#actions button{padding:5px 10px}
+#actions button{padding:4px 10px}
 #log{background:#3a2410;color:#ffe9b8;border-radius:10px;padding:5px 9px;font-size:13px;
  font-weight:700;min-height:34px;line-height:1.25}
-#combo-banner{position:absolute;left:648px;top:104px;z-index:9;background:#d63a2f;color:#fff;
- font-size:26px;font-weight:900;padding:3px 20px;border-radius:14px;transform:rotate(-4deg);
+#combo-banner{position:absolute;left:664px;top:116px;z-index:9;background:#d63a2f;color:#fff;
+ font-size:22px;font-weight:900;padding:2px 14px;border-radius:14px;transform:rotate(-4deg);
  border:4px solid #fff;box-shadow:0 6px 16px #0004;letter-spacing:1px}
 /* ---- cards: big, readable rank / suit shape / cost / power ---- */
 .card{width:100px;height:132px;background:#fffdf6;border:4px solid var(--edge,#c9b48a);
@@ -103,7 +116,7 @@ h1.title{font-size:62px;font-weight:900;letter-spacing:2px;color:#b85c00;line-he
 .parade{display:flex;gap:12px;align-items:flex-end;margin-top:8px}
 .howto{font-size:16px;font-weight:700;background:#ffffffb8;border-radius:12px;padding:7px 18px;margin-top:8px}
 .big-btn{font-size:24px;padding:8px 36px;border-radius:16px;margin-top:8px}
-.fan{display:flex}
+.fan{display:flex;margin-left:18px}
 .fan .card{margin:0 -16px;transform-origin:50% 120%;width:88px;height:118px}
 .confetti{position:absolute;top:-46px;z-index:8;animation:fall linear infinite}
 @keyframes fall{to{transform:translateY(560px) rotate(340deg)}}

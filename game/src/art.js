@@ -1,4 +1,4 @@
-// MARIGOLD MARKET — vector art: suit shapes, big patron portraits,
+// MARIGOLD TURN — vector art: suit shapes, big patron portraits,
 // playing cards. Every suit differs by SHAPE and colour, never text alone.
 import { SUITS, FINISHES } from './cards.js';
 
@@ -101,4 +101,37 @@ export function cardHtml(card, opts = {}) {
 export function cardBackHtml(cls = '') {
   return `<div class="card back ${cls}"><div class="back-flower">${marigoldSvg(46)}</div>
     <div class="back-label">MARIGOLD</div></div>`;
+}
+
+// The stall turntable: a big four-suit wheel behind the lanes. It
+// physically rotates (CSS transform from state.spins) when the player
+// spins — trump suit and bid positions turn with it.
+export function turntableSvg(size = 380) {
+  const quad = SUITS.map((suit, i) => {
+    const a0 = i * Math.PI / 2 - Math.PI / 4, a1 = a0 + Math.PI / 2;
+    const x0 = 100 + 92 * Math.cos(a0), y0 = 100 + 92 * Math.sin(a0);
+    const x1 = 100 + 92 * Math.cos(a1), y1 = 100 + 92 * Math.sin(a1);
+    const mid = a0 + Math.PI / 4;
+    const ix = 100 + 62 * Math.cos(mid), iy = 100 + 62 * Math.sin(mid);
+    return `<path d="M100 100 L${x0} ${y0} A92 92 0 0 1 ${x1} ${y1} Z" fill="${suit.soft}" stroke="${suit.color}" stroke-width="3"/>
+      <g transform="translate(${ix - 17} ${iy - 17}) scale(0.57)">${suitSvg(i, 60).replace(/<svg[^>]*>|<\/svg>/g, '')}</g>`;
+  }).join('');
+  return `<svg viewBox="0 0 200 200" width="${size}" height="${size}">${quad}
+    <circle cx="100" cy="100" r="96" fill="none" stroke="#8a5a10" stroke-width="7"/>
+    <circle cx="100" cy="100" r="24" fill="#fff3d6" stroke="#8a5a10" stroke-width="4"/>
+    <text x="100" y="112" text-anchor="middle" font-size="30" font-weight="900" fill="#b85c00">↻</text></svg>`;
+}
+
+// Layered market backdrop: hanging lanterns, crates, flower pots.
+export function marketBackdropSvg() {
+  const lanterns = [70, 210, 350, 490, 630, 770, 890].map((x, i) =>
+    `<line x1="${x}" y1="0" x2="${x}" y2="${26 + (i % 3) * 10}" stroke="#8a5a10" stroke-width="2.4"/>
+     <ellipse cx="${x}" cy="${44 + (i % 3) * 10}" rx="17" ry="21" fill="${['#d63a2f','#e8870c','#0e7c86'][i % 3]}" opacity=".92"/>
+     <ellipse cx="${x}" cy="${44 + (i % 3) * 10}" rx="8" ry="21" fill="#ffffff" opacity=".25"/>`).join('');
+  const crates = [18, 120, 780, 872].map((x, i) =>
+    `<rect x="${x}" y="392" width="86" height="58" rx="6" fill="${i % 2 ? '#b57a4e' : '#96603a'}"/>
+     <path d="M${x} 412 h86 M${x} 432 h86" stroke="#6e4226" stroke-width="4"/>
+     <circle cx="${x + 22}" cy="388" r="13" fill="#e8870c"/><circle cx="${x + 48}" cy="382" r="14" fill="#ffd75e"/>
+     <circle cx="${x + 72}" cy="388" r="13" fill="#d63a2f"/>`).join('');
+  return `<svg viewBox="0 0 960 480" width="960" height="480" preserveAspectRatio="none">${lanterns}${crates}</svg>`;
 }

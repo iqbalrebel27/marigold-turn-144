@@ -1,4 +1,4 @@
-// MARIGOLD MARKET — hand-in program (Node 22, standard library only).
+// MARIGOLD TURN — hand-in program (Node 22, standard library only).
 // Entry for make.fun "Make the best card game"
 // (best-card-game-20261218-0000). Copies game/ and screenshots/ beside
 // this file into the output directory and writes dossier.json with the

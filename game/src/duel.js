@@ -1,4 +1,4 @@
-// MARIGOLD MARKET — duel logic (pure, no DOM). Imported by the browser
+// MARIGOLD TURN — duel logic (pure, no DOM). Imported by the browser
 // UI and by the Node simulation that plays 200 full AI duels.
 import { CATALOG, PATRONS, CHARMS, SUITS, DAYS, LANES, HAND_SIZE, START_HEARTS } from './cards.js';
 
@@ -57,6 +57,7 @@ export function newRun(seed = 288) {
     charms: [], phase: 'duel', round: 1, log: 'Market opens!',
     lastCombo: { name: '', bonus: 0 }, patronsBeaten: 0, combosMade: 0,
     trumpIdx: 0, intent: [], purse: PATRONS[0].purse, draft: [],
+    spins: 0, spinUsed: false,
   };
   startDay(state);
   return state;
@@ -75,7 +76,8 @@ function draw(state, n) {
 export function startDay(state) {
   const p = patronOf(state);
   state.purse = p.purse;
-  state.trumpIdx = (state.day - 1) % SUITS.length; // trump rotates daily
+  state.trumpIdx = (state.day - 1) % SUITS.length; // turntable starts turned
+  state.spins = state.day - 1;
   const t = charmTotals(state.charms);
   state.hearts = Math.min(START_HEARTS + 12, state.hearts + t.heal);
   state.hand = [];
@@ -87,16 +89,17 @@ export function startDay(state) {
 export function newRound(state) {
   const p = patronOf(state);
   state.lanes = [null, null, null];
+  state.spinUsed = false;
   state.coins = 6 + Math.floor(state.day / 4);
   // Face-up intent: the patron's bid card in every lane is visible, so
   // the player plans a counter instead of guessing.
   state.intent = [];
   for (let lane = 0; lane < LANES; lane++) {
     const suitIdx = (p.suit + lane + state.round) % SUITS.length;
-    const bid = Math.max(3, Math.round(p.bid * 0.66) + Math.floor(state.rand() * 5) - 2 + lane);
+    const bid = Math.max(3, Math.round(p.bid * 0.54) + Math.floor(state.rand() * 5) - 2 + lane);
     const rank = Math.min(12, Math.max(1, bid - 2));
     state.intent.push({ suitIdx, suit: SUITS[suitIdx].id, bid, rank,
-      finishIdx: Math.floor(state.rand() * 6) });
+      finishIdx: Math.floor(state.rand() * 3) });
   }
   while (state.hand.length < HAND_SIZE) draw(state, 1);
 }
@@ -106,6 +109,21 @@ export function cardPower(state, card) {
   let p = card.power + t.power;
   if (card.suitIdx === state.trumpIdx % SUITS.length) p += 3 + t.trump;
   return p;
+}
+
+// THE TURN: once per round, for 1 coin, spin the stall turntable —
+// the patron's three bids rotate one stall clockwise and the trump
+// suit turns with the table. Cards already played stay put, so a
+// spin re-matches every lane: the signature decision of the game.
+export function spinTurntable(state) {
+  if (state.phase !== 'duel' || state.spinUsed || state.coins < 1) return false;
+  state.coins -= 1;
+  state.spinUsed = true;
+  state.spins++;
+  state.intent = [state.intent[2], state.intent[0], state.intent[1]];
+  state.trumpIdx = (state.trumpIdx + 1) % SUITS.length;
+  state.log = `The stall SPINS! Bids rotate, trump turns to ${SUITS[state.trumpIdx].name}.`;
+  return true;
 }
 
 export function playCard(state, handIdx, lane) {
@@ -137,10 +155,7 @@ export function resolveRound(state) {
     const bid = state.intent[lane].bid;
     const power = card ? cardPower(state, card) + Math.floor(comboBonus / LANES) : 0;
     if (card && power >= bid) {
-      won++; earned += 4 + t.coins + (card.finish === 'spiced' ? 2 : 0) +
-        (card.finish === 'gilded' ? 3 : 0);
-      if (card.finish === 'dewy') state.hearts = Math.min(START_HEARTS + 12, state.hearts + 1);
-      if (card.finish === 'woven') draw(state, 1);
+      won++; earned += 4 + t.coins + (card.finish === 'gilded' ? 3 : 0);
       results.push({ lane, win: true, power, bid });
     } else {
       damage += Math.min(6, bid - power);
@@ -148,7 +163,7 @@ export function resolveRound(state) {
     }
     if (card) state.discard.push(card);
   }
-  const purseHit = won * 7 + comboBonus;
+  const purseHit = won * 8 + comboBonus;
   state.purse -= purseHit;
   state.score += earned * 10 + purseHit;
   state.coins += earned;
@@ -184,7 +199,21 @@ export function pickCharm(state, charmId) {
 
 // Greedy AI player: counter each visible bid with the cheapest card
 // that beats it (preferring trump and combo suits), then resolve.
+function winnable(state) {
+  const powers = state.hand.map(c => cardPower(state, c)).sort((a, b) => b - a);
+  return state.intent.filter((it, i) => powers[i] >= it.bid).length;
+}
 export function aiTakeRound(state) {
+  if (state.coins >= 2) {
+    const before = winnable(state);
+    const savedIntent = state.intent, savedTrump = state.trumpIdx;
+    state.intent = [state.intent[2], state.intent[0], state.intent[1]];
+    state.trumpIdx = (state.trumpIdx + 1) % SUITS.length;
+    if (winnable(state) > before) {
+      state.intent = savedIntent; state.trumpIdx = savedTrump;
+      spinTurntable(state);
+    } else { state.intent = savedIntent; state.trumpIdx = savedTrump; }
+  }
   for (let lane = 0; lane < LANES; lane++) {
     const bid = state.intent[lane].bid;
     let bestIdx = -1, bestScore = -1e9;
